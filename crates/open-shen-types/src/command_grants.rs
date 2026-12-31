@@ -91,6 +91,7 @@ pub const SPLIT_COMMANDS: &[SplitCommand] = &[
     split("command.talk", &["finish"]),
     split("command.team", &["set"]),
     server_wide("command.time", &["reset", "set", "shift"]),
+    server_wide("command.tower", &["reload"]),
     split("command.train", &["call"]),
     split("command.vintage", &["booth", "hunt"]),
     split("command.widget", &["catch", "clearcd", "net"]),

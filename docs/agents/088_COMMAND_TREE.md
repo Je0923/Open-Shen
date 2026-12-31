@@ -678,7 +678,7 @@ Every line is checked against required grants (questions 5 and 37):
     subcommands on `main` when C1 starts, with the extra node `command.quest.force`;
     `quest-report live`; `rankedmatch finish`; `rolecombat win|reset`;
     `sceneplay open|close|battle`; `serverbuff add|del`; `spawn monster|gadget`; `talent unlock`;
-    `talk finish`; `team set`; `time set|shift|reset`; `train call`; `vintage booth|hunt`;
+    `talk finish`; `team set`; `time set|shift|reset`; `tower reload`; `train call`; `vintage booth|hunt`;
     `widget clearcd|catch|net`; `wintercamp snowman`.
   - Values, no node: `godmode on|off`, `kill self|config|gadget`, `killall all|force`,
     `openstate all|reset`, `questblock unlock|normal`, `recharge mcoin|card|battle-pass`,
