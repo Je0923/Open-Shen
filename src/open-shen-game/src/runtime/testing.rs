@@ -127,6 +127,8 @@ pub(crate) fn env_on(
         calendar: Default::default(),
         #[cfg(feature = "feature-gacha")]
         gacha: Default::default(),
+        #[cfg(feature = "feature-tower")]
+        tower: Default::default(),
         #[cfg(feature = "plugins")]
         plugins: None,
     };

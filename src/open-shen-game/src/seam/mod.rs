@@ -37,6 +37,8 @@ mod scene;
 #[cfg(feature = "feature-shop")]
 mod shop;
 mod spring;
+#[cfg(feature = "feature-tower")]
+pub(crate) mod tower;
 mod tree;
 // Dead code unless the home glue is built; it is the only caller.
 #[cfg_attr(
@@ -270,6 +272,10 @@ fn build(r: &mut Registrar) {
     #[cfg(feature = "feature-gacha")]
     if r.has(open_shen_feature_gacha::PLUGIN.name) {
         gacha::register(r);
+    }
+    #[cfg(feature = "feature-tower")]
+    if r.has(open_shen_feature_tower::PLUGIN.name) {
+        tower::register(r);
     }
     #[cfg(all(feature = "feature-activity", feature = "feature-widget"))]
     if r.has(open_shen_feature_activity::PLUGIN.name)

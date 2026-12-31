@@ -147,7 +147,7 @@ through a rolling upgrade. A game test fails on any summary id missing from en-U
   of a translation exists in en-US with the same variables; en-US formats with arguments and
   plurals; a locale without the message falls back to en-US; tags round-trip.
 - resources: `Lang` and `Locale` map one to one.
-- game: the console setting reads tags and codes; `gacha reload` replies through the bundle.
+- game: the console setting reads tags and codes; `gacha reload` and `tower reload` replies through the bundle.
 - In-game (ACC-390): a Japanese client runs the pilot command and gets the reply in Japanese once
   translated.
 

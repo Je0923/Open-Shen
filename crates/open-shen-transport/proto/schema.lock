@@ -1452,6 +1452,11 @@ message TeleportOp
   field 6 born bool implicit
 message TeleportToPlayerOp
   field 1 to_uid uint32 implicit
+message TowerReloadReq
+message TowerReloadRsp
+  field 1 retcode int32 implicit
+  field 2 rows uint32 implicit
+  field 3 reason string implicit
 message TransferTarget
   field 1 player_uid uint32 implicit oneof target
   field 2 home_owner_uid uint32 implicit oneof target

@@ -15,7 +15,7 @@ use tracing::warn;
 use crate::record::schedule;
 use crate::record::{self, TowerRecords};
 use crate::settle::reward;
-use crate::{StarMask, TowerFloorId, TowerScheduleId};
+use crate::{StarMask, TowerFloorId, TowerScheduleId, tower_view};
 
 /// Every star condition of a level met.
 const ALL_STARS: StarMask = StarMask(0b111);
@@ -92,10 +92,10 @@ pub(crate) fn try_skip_floor_and_grant_reward(
     world: &mut World,
     player: Entity,
 ) -> Result<FirstVisit, Retcode> {
-    let data = world.resource::<GameData>().0.clone();
+    let tower = tower_view(world);
     let rules = *world.resource::<DailyRules>();
     let now = world.resource::<WallClock>().now();
-    let tables = data.tower();
+    let tables = tower.tables();
     let (sched, entrance) = record::lookup(tables, rules, now);
     // A closed tower has nothing to skip into; the next period's first visit reads the summary.
     let Some(sched) = sched else {

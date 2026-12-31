@@ -116,3 +116,12 @@ message GachaReloadRsp {
   uint32 rows = 2;                       // banner rows read
   string reason = 3;                     // why the old tables stayed
 }
+
+// From the game running `tower reload` to every game of the region, itself included.
+message TowerReloadReq {}
+
+message TowerReloadRsp {
+  int32 retcode = 1;
+  uint32 rows = 2;                       // tower schedule rows read
+  string reason = 3;                     // why the old tables stayed
+}

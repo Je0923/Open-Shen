@@ -161,6 +161,8 @@ pub struct RuntimeEnv {
     pub calendar: crate::multi::calendar::LatestCalendar,
     #[cfg(feature = "feature-gacha")]
     pub gacha: crate::seam::gacha::GachaReload,
+    #[cfg(feature = "feature-tower")]
+    pub tower: crate::seam::tower::TowerReload,
     /// None when no server plugin loaded.
     #[cfg(feature = "plugins")]
     pub plugins: Option<Arc<crate::plugin::GamePlugins>>,

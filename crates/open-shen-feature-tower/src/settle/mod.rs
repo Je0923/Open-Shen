@@ -17,7 +17,7 @@ use crate::progress::mirror::AvatarState;
 use crate::progress::{self, RunState, TowerProgress};
 use crate::record::schedule::{self, CurrentSchedule};
 use crate::record::{self, FightStatistic, TowerRecords};
-use crate::{OPEN_STATE, StarMask, TowerFloorId, handlers, watchers};
+use crate::{OPEN_STATE, StarMask, TowerFloorId, handlers, tower_view, watchers};
 
 const CONTINUE_NONE: u32 = 0;
 const CONTINUE_NEXT_LEVEL: u32 = 1;
@@ -92,11 +92,12 @@ fn pass_level(
     mut run: TowerProgress,
     settle: &TowerSettle,
 ) -> TowerLevelEndNotify {
-    let data = world.resource::<GameData>().0.clone();
+    let tower = tower_view(world);
     let rules = *world.resource::<DailyRules>();
     let now = world.resource::<WallClock>().now();
-    let (sched, entrance) = record::lookup(data.tower(), rules, now);
-    let Some(passed) = Passed::of(data.tower(), sched, entrance, &run) else {
+    let tables = tower.tables();
+    let (sched, entrance) = record::lookup(tables, rules, now);
+    let Some(passed) = Passed::of(tables, sched, entrance, &run) else {
         warn!("tower floor {:?} lost its rows during the level", run.floor);
         world.entity_mut(player).insert(run);
 

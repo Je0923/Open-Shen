@@ -15,7 +15,9 @@ use tracing::warn;
 
 use crate::progress::{RunState, TowerProgress};
 use crate::record::schedule::CurrentSchedule;
-use crate::{OPEN_STATE, StarMask, TowerBuffId, TowerFloorId, TowerScheduleId, handlers};
+use crate::{
+    OPEN_STATE, StarMask, TowerBuffId, TowerFloorId, TowerScheduleId, handlers, tower_view,
+};
 
 /// Finished summaries kept beside the running one, the lowest id going first.
 pub const MAX_SUMMARIES: usize = 24;
@@ -344,10 +346,10 @@ pub(crate) fn refresh(world: &mut World, player: Entity) -> ScheduleChange {
         return ScheduleChange::Unchanged;
     }
 
-    let data = world.resource::<GameData>().0.clone();
+    let tower = tower_view(world);
     let rules = *world.resource::<DailyRules>();
     let now = world.resource::<WallClock>().now();
-    let tables = data.tower();
+    let tables = tower.tables();
     let (sched, entrance) = lookup(tables, rules, now);
 
     let mut records = world
@@ -494,13 +496,13 @@ pub(crate) fn lookup(
 ///
 /// The refresh itself waits for login.
 pub(crate) fn on_spawned(world: &mut World, player: Entity) {
-    let data = world.resource::<GameData>().0.clone();
+    let tower = tower_view(world);
     let rules = *world.resource::<DailyRules>();
     let now = world.resource::<WallClock>().now();
     arm_timer(
         world,
         player,
-        schedule::next_change(data.tower(), rules, now),
+        schedule::next_change(tower.tables(), rules, now),
     );
 }
 

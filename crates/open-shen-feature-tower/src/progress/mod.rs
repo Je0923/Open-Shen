@@ -16,7 +16,7 @@ use open_shen_types::{DungeonId, Guid, Retcode, Uid, UnixMillis};
 use crate::progress::mirror::AvatarState;
 use crate::record::TowerRecords;
 use crate::record::schedule;
-use crate::{TowerBuffId, TowerFloorId, handlers};
+use crate::{TowerBuffId, TowerFloorId, handlers, tower_view};
 
 const LASTING_FLOOR: &str = "TOWER_BUFF_LASTING_FLOOR";
 pub const LASTING_IMMEDIATE: &str = "TOWER_BUFF_LASTING_IMMEDIATE";
@@ -201,8 +201,8 @@ pub fn enter_level(
         return Err(Retcode::TOWER_NOT_RECORD);
     }
 
-    let data = world.resource::<GameData>().0.clone();
-    let tables = data.tower();
+    let tower = tower_view(world);
+    let tables = tower.tables();
     let floor_row = tables.floors.get(floor.0).ok_or(Retcode::FAIL)?;
     let level = schedule::level_row(tables, floor_row.level_group_id, run.level_index)
         .ok_or(Retcode::FAIL)?;
@@ -258,8 +258,8 @@ pub fn select_buff(world: &mut World, player: Entity, buff: TowerBuffId) -> Resu
         return Err(Retcode::ALREADY_HAS_TOWER_BUFF);
     }
 
-    let data = world.resource::<GameData>().0.clone();
-    let tables = data.tower();
+    let tower = tower_view(world);
+    let tables = tower.tables();
     if !is_offered(world, player, tables, &run, buff) {
         return Err(Retcode::FAIL);
     }

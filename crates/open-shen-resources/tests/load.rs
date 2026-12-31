@@ -2023,6 +2023,79 @@ fn the_tower_override_is_optional() {
 }
 
 #[test]
+fn the_tower_rotation_is_optional() {
+    let pack = TempPack::new("no-tower-rotation", &[]);
+
+    let resources = pack.load_areas(&[Area::Tower]).unwrap();
+
+    assert!(resources.tower().rotation.is_none());
+}
+
+#[test]
+fn a_tower_rotation_reads_its_periods_interval_and_start() {
+    let rotation = r#"{"periods": [1], "start": "2031-01-01T04:00:00Z",
+        "intervalDays": 7}"#;
+    let pack = TempPack::new(
+        "tower-rotation",
+        &[("Server/TowerRotation.json", Some(rotation))],
+    );
+
+    let resources = pack.load_areas(&[Area::Tower]).unwrap();
+
+    let row = resources.tower().rotation.as_ref().unwrap();
+    assert_eq!(row.periods, [1]);
+    assert_eq!(row.interval_days, 7);
+    assert_eq!(row.start, UnixMillis(1_925_006_400_000));
+}
+
+#[test]
+fn a_tower_rotation_with_bad_periods_or_interval_fails_the_load() {
+    let cases = [
+        (
+            r#"{"periods": [], "start": "2031-01-01T04:00:00Z", "intervalDays": 7}"#,
+            "between 1 and 5",
+        ),
+        (
+            r#"{"periods": [1, 1, 1, 1, 1, 1], "start": "2031-01-01T04:00:00Z",
+                "intervalDays": 7}"#,
+            "between 1 and 5",
+        ),
+        (
+            r#"{"periods": [1, 1], "start": "2031-01-01T04:00:00Z", "intervalDays": 7}"#,
+            "listed twice",
+        ),
+        (
+            r#"{"periods": [7], "start": "2031-01-01T04:00:00Z", "intervalDays": 7}"#,
+            "no excel row",
+        ),
+        (
+            r#"{"periods": [1], "start": "2031-01-01T04:00:00Z", "intervalDays": 0}"#,
+            "between 1 and 365",
+        ),
+        (
+            r#"{"periods": [1], "start": "2031-01-01T04:00:00Z", "intervalDays": 366}"#,
+            "between 1 and 365",
+        ),
+    ];
+
+    for (index, (rotation, expected)) in cases.into_iter().enumerate() {
+        let pack = TempPack::new(
+            &format!("tower-rotation-bad-{index}"),
+            &[("Server/TowerRotation.json", Some(rotation))],
+        );
+
+        let errors = pack.load_areas(&[Area::Tower]).unwrap_err();
+
+        assert_eq!(errors.len(), 1, "{rotation}");
+        let PackError::Invalid { path, row: 0, message } = &errors[0] else {
+            panic!("{rotation}: {:?}", errors[0]);
+        };
+        assert_eq!(path, "Server/TowerRotation.json");
+        assert!(message.contains(expected), "{rotation}: {message}");
+    }
+}
+
+#[test]
 fn the_challenge_count_table_is_optional() {
     let rows = r#"[{"challengeId": 202, "counts": [
         {"event": "GADGET_DIE", "param": 70220005, "paramIndex": 2}]}]"#;

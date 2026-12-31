@@ -166,6 +166,10 @@ lookup their arguments resolve through, the dispatcher every frontend awaits (`C
 - `server/time.rs`: `time set <RFC 3339> | shift <+-duration> | reset` into a `Clock` op, which the
   router writes as the region's `clock/<region>` sdk setting; a shift is an optional sign, then the
   duration argument's own form (`90`, `1h30m`), in milliseconds.
+- `server/tower.rs`: `tower reload`, with feature-tower, a local command running the seam's
+  `reload_region` on every game of the region, refused unless every game reloaded;
+  `GameBuilder::assemble` adds it when feature-tower's plugin is registered. Its summary and
+  replies are Fluent messages in `command-tower.ftl`, in the caller's locale.
 - `testing.rs`: Test-only: a stub lookup, two players, a line run through one command (a world
   command's args, or run on a world), the args (and with `parsed_with_handler` the handler) a line
   parses to, a line's canonical form with its target, `run_world` on a world for a world command

@@ -17,6 +17,17 @@ pub fn read_json<T: DeserializeOwned>(pack: &PackDir, relative: &str) -> Result<
     serde_json::from_slice(&bytes).map_err(|error| json_error(relative, &error))
 }
 
+/// An Optional file that is absent yields None, without the warning `read_rows` gives.
+pub fn read_optional_json<T: DeserializeOwned>(
+    pack: &PackDir,
+    relative: &str,
+) -> Result<Option<T>, PackError> {
+    match read_json(pack, relative) {
+        Err(PackError::Io { ref source, .. }) if source.kind() == ErrorKind::NotFound => Ok(None),
+        result => result.map(Some),
+    }
+}
+
 /// `read_json` of each path side by side, in the order of `paths`.
 pub(crate) fn read_each<T: DeserializeOwned + Send>(
     pack: &PackDir,

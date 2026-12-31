@@ -16,7 +16,7 @@ use tracing::warn;
 
 use crate::record::schedule;
 use crate::record::{FloorRecord, TowerRecords};
-use crate::{TowerFloorId, handlers};
+use crate::{TowerFloorId, handlers, tower_view};
 
 /// The stars each floor chest needs, where a chest's index is its position plus one.
 pub const STAR_TIERS: [u32; 3] = [3, 6, 9];
@@ -116,7 +116,8 @@ pub fn claim_star_rewards(
     };
 
     let data = world.resource::<GameData>().0.clone();
-    let tables = data.tower();
+    let tower = tower_view(world);
+    let tables = tower.tables();
     let floor = tables
         .floors
         .get(floor_id.0)

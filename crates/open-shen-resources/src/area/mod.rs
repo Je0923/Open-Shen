@@ -148,7 +148,7 @@ use crate::excel::watcher::{
     WorldWatcherRow,
 };
 use crate::excel::{UnknownField, warn_unknown};
-use crate::json::{Presence, read_dir, read_each, read_rows};
+use crate::json::{Presence, read_dir, read_each, read_optional_json, read_rows};
 use crate::mode::mode_or_closed;
 use crate::pack::{Depth, PackDir};
 use crate::server::avatar::card_change::AvatarCardChangeRow;
@@ -156,7 +156,7 @@ use crate::server::avatar::exclusive_rule::{ExclusiveRuleRow, ExclusiveRuleType}
 use crate::server::avatar::recommendation::GameplayRecommendationRow;
 use crate::server::challenge::char_master::CharMasterPhaseRow;
 use crate::server::challenge::role_combat::{RoleCombatLevelFightRow, RoleCombatRoundRow};
-use crate::server::challenge::tower::TowerScheduleOverride;
+use crate::server::challenge::tower::{TowerRotation, TowerScheduleOverride};
 use crate::server::drop::chest::ChestDrops;
 use crate::server::drop::chest_fix::ChestDropFixes;
 use crate::server::drop::fish::{FishDropRow, check_fish_drops};
@@ -571,6 +571,10 @@ const MIRACLE_RING_DROP_EXCEL: &str = "ExcelBinOutput/MiracleRingDropExcelConfig
 const ITEM_LIMIT_OVERLAY: &str = "Server/ItemLimit.json";
 const OUTPUT_CONTROL_LIMIT_OVERLAY: &str = "Server/OutputControlLimit.json";
 const TOWER_SCHEDULE_OVERLAY: &str = "Server/TowerScheduleOverride.json";
+const TOWER_ROTATION_OVERLAY: &str = "Server/TowerRotation.json";
+const MAX_ROTATION_PERIODS: usize = 5;
+const MIN_ROTATION_DAYS: u32 = 1;
+const MAX_ROTATION_DAYS: u32 = 365;
 const WORLD_SPAWNS_OVERLAY: &str = "Server/WorldSpawns.json";
 const GACHA_BANNER_OVERLAY: &str = "Server/GachaScheduleConfig.json";
 const GACHA_POOL_OVERLAY: &str = "Server/GachaPool.json";
@@ -892,6 +896,8 @@ pub struct TowerTables {
     pub skip_floors: Table<TowerSkipFloorRow>,
     /// The optional `Server/TowerScheduleOverride.json`. Empty when the pack has none.
     pub overrides: Table<TowerScheduleOverride>,
+    /// The optional looping rotation from `Server/TowerRotation.json`.
+    pub rotation: Option<TowerRotation>,
 }
 
 /// The Imaginarium Theater's seasons, cast configs and acts.
@@ -2061,7 +2067,8 @@ impl GachaTables {
 }
 
 impl TowerTables {
-    pub(crate) fn load(pack: &PackDir) -> Result<Self, Vec<PackError>> {
+    /// The tower area alone, so a running game can read it again (`tower reload`).
+    pub fn load(pack: &PackDir) -> Result<Self, Vec<PackError>> {
         let mut load = AreaLoad::new(pack);
         let schedules = load.read_table(TOWER_SCHEDULE_EXCEL);
         let overrides = read_rows(pack, TOWER_SCHEDULE_OVERLAY, Presence::Optional)
@@ -2070,6 +2077,19 @@ impl TowerTables {
                 load.errors.push(error);
                 Table::default()
             });
+        let rotation = match read_optional_json(pack, TOWER_ROTATION_OVERLAY) {
+            Ok(Some(rotation)) => check_rotation(&schedules, rotation)
+                .map(Some)
+                .unwrap_or_else(|error| {
+                    load.errors.push(error);
+                    None
+                }),
+            Ok(None) => None,
+            Err(error) => {
+                load.errors.push(error);
+                None
+            }
+        };
 
         let tables = Self {
             schedules,
@@ -2079,6 +2099,7 @@ impl TowerTables {
             buffs: load.read_table(TOWER_BUFF_EXCEL),
             skip_floors: load.read_table(TOWER_SKIP_FLOOR_EXCEL),
             overrides,
+            rotation,
         };
 
         load.finish(tables)
@@ -2338,6 +2359,54 @@ fn check_overrides(
     }
 
     Table::from_rows(TOWER_SCHEDULE_OVERLAY, rows)
+}
+
+/// A rotation needs one to five distinct schedules, a valid day count and a start the load reads.
+fn check_rotation(
+    schedules: &Table<TowerScheduleRow>,
+    rotation: TowerRotation,
+) -> Result<TowerRotation, PackError> {
+    if let Some(message) = rotation_problem(schedules, &rotation) {
+        let path = TOWER_ROTATION_OVERLAY.to_owned();
+
+        return Err(PackError::Invalid { path, row: 0, message });
+    }
+
+    Ok(rotation)
+}
+
+fn rotation_problem(
+    schedules: &Table<TowerScheduleRow>,
+    rotation: &TowerRotation,
+) -> Option<String> {
+    if rotation.periods.is_empty() || rotation.periods.len() > MAX_ROTATION_PERIODS {
+        return Some(format!(
+            "needs between 1 and {MAX_ROTATION_PERIODS} periods"
+        ));
+    }
+
+    if !(MIN_ROTATION_DAYS..=MAX_ROTATION_DAYS).contains(&rotation.interval_days) {
+        return Some(format!(
+            "intervalDays must be between {MIN_ROTATION_DAYS} and {MAX_ROTATION_DAYS}"
+        ));
+    }
+
+    let mut seen = BTreeSet::new();
+    for &period in &rotation.periods {
+        if !seen.insert(period) {
+            return Some(format!("schedule {period} is listed twice"));
+        }
+
+        let Some(row) = schedules.get(period) else {
+            return Some(format!("schedule {period} has no excel row"));
+        };
+
+        if row.schedules.is_empty() {
+            return Some(format!("schedule {period} has no details"));
+        }
+    }
+
+    None
 }
 
 impl DungeonTables {

@@ -354,7 +354,8 @@ mid-run produces entities that match neither version; and values an operator cha
 means a rolling restart of the game servers.
 
 One exception (human, 11-24-2026, 063 "Banner rows at runtime"): the game's `gacha reload` reads
-the gacha area again. No spawned entity derives from those tables.
+the gacha area again, and `tower reload` reads the tower area again (070). No spawned entity
+derives from those tables.
 
 ## Persistence
 

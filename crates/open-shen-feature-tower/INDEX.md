@@ -48,8 +48,9 @@ record handbook.
   `full_star_floor_index` (kept on the ended period's summary before the rollover),
   `reset_stale_run` (a run on a schedule floor a rollover marked pending, reset once out of its
   level; runs on entrance floors are kept) and the wall timer at `record::schedule::next_change`.
-- `src/record/schedule.rs`: `current` (override window first, then the shared season rule over the excel),
-  `next_change`, `entrance`, `lineup`, `check_floor_enterable` (official order and retcodes),
+- `src/record/schedule.rs`: `current` (override window, then the looping rotation, then the
+  shared season rule over the excel), `next_change` (the rotation start included),
+  `entrance`, `lineup`, `check_floor_enterable` (official order and retcodes),
   `is_finished_entrance_floor`.
 - `src/record/skip.rs`: Official `trySkipFloorAndGrantReward`, a period's first visit: the last
   summary past the corridor read once (`interacted`, left unread while the tower is closed),
@@ -57,6 +58,9 @@ record handbook.
   `TowerSkipFloorExcelConfigData` row filling the levels not yet passed to three stars with
   their first pass rewards and counting them in the running summary, then the commemorative
   reward; `skip_answer`, each answer's `skip_floor_state` and `skip_to_floor_index`.
+- `src/reload.rs`: `TowerTablesView`/`tower_view`, the `ReloadedTowerTables` world resource,
+  `check_reload` and `reload_tables` (swaps `Arc<TowerTables>` and refreshes every player's
+  schedule and timer).
 - `src/settle/mod.rs`: `TowerSettle`, `LevelOutcome` and `on_dungeon_settled` (official
   `onDungeonSettle`): stars joined per level, the first pass reward granted or mailed, the next
   level with the team's values carried or the next floor's record, the summary's best floor and

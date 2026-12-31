@@ -454,6 +454,7 @@ Verified present in animegamedata2 at 7.2 unless marked overlay. "Blocked" means
 | 7 | `DungeonExcelConfigData`, `DungeonEntryExcelConfigData`, `TowerFloorExcelConfigData`, `TowerLevelExcelConfigData`, `TowerScheduleExcelConfigData` | excel | Dungeon, Tower |
 | 5 | `Server/DailyAttendanceConfig` (060) | overlay, optional, one object with built-in defaults | Quest |
 | 7 | `Server/TowerScheduleOverride` (070) | overlay, optional, operator-written | Tower |
+| 7 | `Server/TowerRotation` (070) | overlay, optional, operator-written looping rotation | Tower |
 | 8+ | `ShopExcelConfigData`, `ShopGoodsExcelConfigData`; `AchievementExcelConfigData`; `GCG*` tables | excel | Shop, Achievement, Gcg |
 | 8+ | `BinOutput/GCG` (074, 076); `BinOutput/Widget`, `BinOutput/WidgetNew` (072) | binout | Gcg (GCG), Item (widgets) |
 | 8+ | `GachaBanner`, `GachaPool`, `GachaProbRule`, `GachaTokenDrop` (063) | overlay, seedable, no local source; rows carry no window, banner windows are operator calendar entries in multi (063, 036) | Gacha |

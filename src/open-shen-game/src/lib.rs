@@ -180,6 +180,8 @@ impl GameServer {
         ));
         #[cfg(feature = "feature-gacha")]
         let gacha = seam::gacha::GachaReload::new(config.resources.path.clone());
+        #[cfg(feature = "feature-tower")]
+        let tower = seam::tower::TowerReload::new(config.resources.path.clone());
         let (data, layouts, vision, scripts) = load_pack(config.resources, &config.game).await?;
         log_quest_gate(&data, self.registry.plugins());
 
@@ -235,6 +237,8 @@ impl GameServer {
             calendar: Default::default(),
             #[cfg(feature = "feature-gacha")]
             gacha,
+            #[cfg(feature = "feature-tower")]
+            tower,
             #[cfg(feature = "plugins")]
             plugins: self.plugins,
         };
@@ -252,6 +256,8 @@ impl GameServer {
         let _console_guard = console_stop.clone().drop_guard();
         #[cfg(feature = "feature-gacha")]
         seam::gacha::serve_reloads(&env, console_stop.clone()).await?;
+        #[cfg(feature = "feature-tower")]
+        seam::tower::serve_reloads(&env, console_stop.clone()).await?;
         // The handle only holds a weak ref, so keep the console alive until `serve` returns.
         let (_console, console_serve) =
             start_console(&env, &console_config, &self.console, console_stop.clone()).await?;

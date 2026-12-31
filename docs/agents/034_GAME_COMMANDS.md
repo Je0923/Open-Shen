@@ -285,6 +285,7 @@ pub enum CommandError {
 | `gcg` | | `gcg dice <cryo\|hydro\|pyro\|electro\|anemo\|geo\|dendro\|omni...>` | `command.gcg` | Online | custom | 076, 037 (with `feature-gcg`) |
 | `gcg` | | `gcg hand <card_id>` | `command.gcg` | Online | custom | 076, 037 (with `feature-gcg`) |
 | `gacha` | | `gacha reload` | `command.gacha` | None | local | this game (063, with `feature-gacha`) |
+| `tower` | | `tower reload` | `command.tower` | None | local | this game (070, with `feature-tower`) |
 | `rolecombat` | | `rolecombat win \| rolecombat reset` | `command.rolecombat` | Online | custom | 082, 032 (with `feature-role-combat`) |
 | `time` | | `time set <RFC 3339> \| time shift <+-duration> \| time reset` | `command.time` | None | `Clock` | router, sdk (035) |
 | `clock` | | `clock <hour>[:<minute>]` | `command.clock` | Online | custom | 039 |

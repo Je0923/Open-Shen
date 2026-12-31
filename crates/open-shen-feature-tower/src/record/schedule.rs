@@ -7,6 +7,8 @@ use open_shen_types::{LocalWindow, Retcode, SeasonRow, UnixMillis, current_seaso
 use crate::record::TowerRecords;
 use crate::{TowerFloorId, TowerScheduleId};
 
+const MS_PER_DAY: u64 = 24 * 60 * 60 * 1000;
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CurrentSchedule<'a> {
     pub row: &'a TowerScheduleRow,
@@ -53,12 +55,51 @@ pub fn current(
         return Some(schedule_at(row, rules, pin.start, pin.end, shift, now));
     }
 
+    if let Some(window) = rotation_window(tables, now) {
+        let shift = window.start.0 as i64 - opens(window.row, rules)[0].0 as i64;
+
+        return Some(schedule_at(
+            window.row,
+            rules,
+            window.start,
+            window.close,
+            shift,
+            now,
+        ));
+    }
+
     let season = current_season(season_rows(tables), rules.timezone, now)?;
     let row = tables.schedules.get(season.id)?;
     let shift = season.begin.0 as i64 - opens(row, rules)[0].0 as i64;
     let sched = schedule_at(row, rules, season.begin, season.end, shift, now);
 
     Some(CurrentSchedule { repeat: season.repeat, ..sched })
+}
+
+struct RotationWindow<'a> {
+    row: &'a TowerScheduleRow,
+    start: UnixMillis,
+    close: UnixMillis,
+}
+
+fn rotation_window(tables: &TowerTables, now: UnixMillis) -> Option<RotationWindow<'_>> {
+    let rotation = tables.rotation.as_ref()?;
+    let slot_length = u64::from(rotation.interval_days) * MS_PER_DAY;
+    if slot_length == 0 || rotation.periods.is_empty() || now < rotation.start {
+        return None;
+    }
+
+    let elapsed = now.0 - rotation.start.0;
+    let slot = elapsed / slot_length;
+    let start = UnixMillis(rotation.start.0 + slot * slot_length);
+    let close = UnixMillis(start.0 + slot_length);
+    let index = usize::try_from(slot % rotation.periods.len() as u64).ok()?;
+    let row = tables.schedules.get(*rotation.periods.get(index)?)?;
+    if row.schedules.is_empty() {
+        return None;
+    }
+
+    Some(RotationWindow { row, start, close })
 }
 
 /// Each detail's open instant, in excel order.
@@ -108,7 +149,16 @@ pub fn next_change(tables: &TowerTables, rules: DailyRules, now: UnixMillis) -> 
     let close = current(tables, rules, now).map(|sched| sched.close);
     let season = next_season(season_rows(tables), rules.timezone, now).map(|season| season.begin);
     let pins = tables.overrides.iter().map(|pin| pin.start);
-    let next_start = pins.filter(|start| *start > now).chain(season).min();
+    let rotation_start = tables
+        .rotation
+        .as_ref()
+        .map(|rotation| rotation.start)
+        .filter(|start| *start > now);
+    let next_start = pins
+        .filter(|start| *start > now)
+        .chain(season)
+        .chain(rotation_start)
+        .min();
 
     close.into_iter().chain(next_start).min()
 }
@@ -225,7 +275,9 @@ pub fn is_finished_entrance_floor(records: &TowerRecords, entrance: &[TowerFloor
 
 #[cfg(test)]
 mod tests {
-    use open_shen_resources::{LocalTime, Table, TowerScheduleDetail, TowerScheduleOverride};
+    use open_shen_resources::{
+        LocalTime, Table, TowerRotation, TowerScheduleDetail, TowerScheduleOverride,
+    };
 
     use super::*;
     use crate::StarMask;
@@ -399,6 +451,74 @@ mod tests {
         );
         let after = current(&tables, utc(), at("2026-11-21 00:00:00")).unwrap();
         assert_eq!(after.id(), TowerScheduleId(SCHEDULE));
+    }
+
+    fn rotated_tables(periods: Vec<u32>, start: &str, interval_days: u32) -> TowerTables {
+        let mut tables = tower_tables();
+        tables.rotation = Some(TowerRotation { periods, start: at(start), interval_days });
+        tables
+    }
+
+    #[test]
+    fn a_rotation_loops_its_periods_on_fixed_day_windows() {
+        let tables = rotated_tables(vec![PREVIOUS_SCHEDULE, SCHEDULE], "2026-11-20 00:00:00", 7);
+        let start = at("2026-11-20 00:00:00");
+        let week = 7 * 24 * 3_600_000;
+        let second = UnixMillis(start.0 + week);
+
+        let first = current(&tables, utc(), start).unwrap();
+        assert_eq!(first.id(), TowerScheduleId(PREVIOUS_SCHEDULE));
+        assert_eq!((first.start, first.close), (start, second));
+        assert_eq!(first.floors[0].1, start);
+        assert_eq!(first.floors[1].1, UnixMillis(start.0 + week));
+        assert_eq!(first.open_floors, 1);
+
+        let next = current(&tables, utc(), second).unwrap();
+        assert_eq!(next.id(), TowerScheduleId(SCHEDULE));
+        assert_eq!(
+            (next.start, next.close),
+            (second, UnixMillis(second.0 + week))
+        );
+        assert_eq!(next.floors[0].1, second);
+        assert_eq!(
+            next_change(&tables, utc(), UnixMillis(second.0 - 1)),
+            Some(second)
+        );
+
+        let wrapped = current(&tables, utc(), UnixMillis(start.0 + 2 * week)).unwrap();
+        assert_eq!(wrapped.id(), TowerScheduleId(PREVIOUS_SCHEDULE));
+    }
+
+    #[test]
+    fn before_a_rotation_starts_the_pack_timeline_runs_and_its_start_comes_next() {
+        let tables = rotated_tables(vec![PREVIOUS_SCHEDULE], "2026-11-20 00:00:00", 7);
+        let before = at("2026-11-19 00:00:00");
+
+        let sched = current(&tables, utc(), before).unwrap();
+        assert_eq!(sched.id(), TowerScheduleId(SCHEDULE));
+        assert_eq!(
+            next_change(&tables, utc(), before),
+            Some(at("2026-11-20 00:00:00"))
+        );
+    }
+
+    #[test]
+    fn an_override_window_takes_precedence_over_a_rotation() {
+        let mut tables =
+            rotated_tables(vec![PREVIOUS_SCHEDULE, SCHEDULE], "2026-11-20 00:00:00", 7);
+        let pinned = TowerScheduleOverride {
+            id: 1,
+            schedule_id: SCHEDULE,
+            start: at("2026-11-21 00:00:00"),
+            end: at("2026-11-22 00:00:00"),
+        };
+
+        tables.overrides = Table::from_rows("overrides", vec![pinned]).unwrap();
+
+        let sched = current(&tables, utc(), at("2026-11-21 12:00:00")).unwrap();
+        assert_eq!(sched.id(), TowerScheduleId(SCHEDULE));
+        assert_eq!(sched.start, at("2026-11-21 00:00:00"));
+        assert_eq!(sched.close, at("2026-11-22 00:00:00"));
     }
 
     #[test]

@@ -1,7 +1,5 @@
 //! `TowerAllDataReq`, `TowerRecordHandbookReq` and the brief, floor and run notifies.
 
-use std::sync::Arc;
-
 use open_shen_ecs::prelude::*;
 use open_shen_player_core::basic;
 use open_shen_player_core::basic::daily::DailyRules;
@@ -11,14 +9,14 @@ use open_shen_proto::game::{
     TowerFloorRecordChangeNotify, TowerLevelRecord, TowerMonthlyBrief, TowerMonthlyCombatRecord,
     TowerMonthlyDetail, TowerRecordHandbookReq, TowerRecordHandbookRsp, TowerTeam,
 };
-use open_shen_resources::{ResourcePack, TowerTables};
+use open_shen_resources::TowerTables;
 use open_shen_types::{Retcode, UnixMillis};
 
 use crate::progress::TowerProgress;
 use crate::record::schedule;
 use crate::record::skip::{self, FirstVisit};
 use crate::record::{self, FightPair, FloorRecord, MonthlySummary, TowerRecords};
-use crate::{OPEN_STATE, TowerFloorId, TowerScheduleId};
+use crate::{OPEN_STATE, TowerFloorId, TowerScheduleId, TowerTablesView, tower_view};
 
 /// Answers every tower record.
 ///
@@ -49,7 +47,7 @@ pub(crate) fn on_all_data(
 
     // Step 2: Read the schedule and the floor open times.
     let view = View::of(world, player);
-    let tables = view.data.tower();
+    let tables = view.tower.tables();
     let sched = schedule::current(tables, view.rules, view.now);
     let next_change = schedule::next_change(tables, view.rules, view.now);
     let upcoming = || schedule::current(tables, view.rules, next_change?);
@@ -119,8 +117,8 @@ pub(crate) fn on_record_handbook(
         .get::<TowerRecords>(ctx.player)
         .cloned()
         .unwrap_or_default();
-    let tables = world.resource::<GameData>().0.clone();
-    let corridor = schedule::entrance(tables.tower()).len() as u32;
+    let tower = tower_view(world);
+    let corridor = schedule::entrance(tower.tables()).len() as u32;
     let monthly_detail_list = finished_summaries(&records, corridor)
         .map(|(id, summary)| TowerMonthlyDetail {
             monthly_brief: Some(monthly_brief(id, summary)),
@@ -146,7 +144,7 @@ pub struct TowerProfile {
 /// What `TowerBriefDataNotify` and other players' view of the profile show.
 pub fn tower_profile(world: &World, player: Entity) -> TowerProfile {
     let view = View::of(world, player);
-    let tables = view.data.tower();
+    let tables = view.tower.tables();
     let sched = schedule::current(tables, view.rules, view.now);
     let entrance = schedule::entrance(tables);
     let lineup = schedule::lineup(&entrance, sched.as_ref());
@@ -180,7 +178,7 @@ pub(crate) fn notify_brief(world: &mut World, player: Entity) {
     };
 
     let view = View::of(world, player);
-    let tables = view.data.tower();
+    let tables = view.tower.tables();
     let sched = schedule::current(tables, view.rules, view.now);
     let next_change = schedule::next_change(tables, view.rules, view.now);
     let entrance = schedule::entrance(tables);
@@ -221,7 +219,7 @@ pub(crate) fn notify_floor_records(world: &mut World, player: Entity, floors: &[
     };
 
     let view = View::of(world, player);
-    let tables = view.data.tower();
+    let tables = view.tower.tables();
     let tower_floor_record_list = floors
         .iter()
         .filter_map(|floor| {
@@ -243,7 +241,7 @@ pub(crate) fn notify_floor_records(world: &mut World, player: Entity, floors: &[
 
 /// What every tower answer reads, copied out so the world stays free to borrow.
 struct View {
-    data: Arc<ResourcePack>,
+    tower: TowerTablesView,
     rules: DailyRules,
     now: UnixMillis,
     records: TowerRecords,
@@ -253,7 +251,7 @@ struct View {
 impl View {
     fn of(world: &World, player: Entity) -> Self {
         Self {
-            data: world.resource::<GameData>().0.clone(),
+            tower: tower_view(world),
             rules: *world.resource::<DailyRules>(),
             now: world.resource::<WallClock>().now(),
             records: world
@@ -287,7 +285,7 @@ fn set_first_interact_done(world: &mut World, player: Entity) {
 /// The floor after the highest one recorded gets a record once open.
 fn open_next_floor(world: &mut World, player: Entity) {
     let view = View::of(world, player);
-    let tables = view.data.tower();
+    let tables = view.tower.tables();
     let sched = schedule::current(tables, view.rules, view.now);
     let entrance = schedule::entrance(tables);
     let lineup = schedule::lineup(&entrance, sched.as_ref());

@@ -265,6 +265,13 @@ impl GameBuilder {
         {
             commands.push(crate::commands::gacha());
         }
+        #[cfg(feature = "feature-tower")]
+        if registry
+            .plugins()
+            .contains(&open_shen_feature_tower::PLUGIN.name)
+        {
+            commands.push(crate::commands::tower());
+        }
         let command_base = commands.clone();
         #[cfg(feature = "plugins")]
         if let Some(plugins) = &self.server_plugins {
@@ -468,6 +475,7 @@ mod tests {
         feature = "feature-gacha",
         feature = "feature-gcg",
         feature = "feature-home",
+        feature = "feature-tower",
         feature = "feature-widget"
     ))]
     #[test]
@@ -488,6 +496,8 @@ mod tests {
         takes(open_shen_feature_home::PLUGIN, &["home"]);
         #[cfg(feature = "feature-home")]
         takes(open_shen_world_home::PLUGIN, &["home"]);
+        #[cfg(feature = "feature-tower")]
+        takes(open_shen_feature_tower::PLUGIN, &["tower"]);
         #[cfg(feature = "feature-widget")]
         takes(open_shen_feature_widget::PLUGIN, &["widget"]);
     }

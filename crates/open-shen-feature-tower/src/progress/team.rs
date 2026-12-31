@@ -12,7 +12,7 @@ use open_shen_types::{Guid, Retcode, UnixMillis};
 use crate::progress::{RunState, TowerProgress};
 use crate::record::schedule;
 use crate::record::{self, TowerRecords};
-use crate::{OPEN_STATE, TowerFloorId, handlers};
+use crate::{OPEN_STATE, TowerFloorId, handlers, tower_view};
 
 /// A select within this long of the last accepted one is refused.
 pub const SELECT_COOLDOWN_MS: u64 = 3000;
@@ -89,8 +89,8 @@ pub fn select_teams(
 
     let teams = order_teams(&req.tower_team_list)?;
 
-    let data = world.resource::<GameData>().0.clone();
-    let tables = data.tower();
+    let tower = tower_view(world);
+    let tables = tower.tables();
     let floor = TowerFloorId(req.floor_id);
     check_floor_entry(world, player, tables, floor, now, &run)?;
     if run.floor.is_some() {

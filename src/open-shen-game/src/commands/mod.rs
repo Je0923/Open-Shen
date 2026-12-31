@@ -55,6 +55,8 @@ pub(crate) use scene::{
 };
 #[cfg(feature = "feature-gacha")]
 pub(crate) use server::gacha::gacha;
+#[cfg(feature = "feature-tower")]
+pub(crate) use server::tower::tower;
 #[cfg(feature = "feature-widget")]
 pub(crate) use widget::widget;
 
@@ -113,6 +115,8 @@ mod tests {
         assert_split_as_listed(stock_commands());
         #[cfg(feature = "feature-gacha")]
         assert_split_as_listed(vec![gacha()]);
+        #[cfg(feature = "feature-tower")]
+        assert_split_as_listed(vec![tower()]);
     }
 
     #[test]
@@ -183,6 +187,8 @@ mod tests {
         assert_canonical_round_trips(stock_commands(), &lines);
         #[cfg(feature = "feature-gacha")]
         assert_canonical_round_trips(vec![gacha()], &["gacha RELOAD"]);
+        #[cfg(feature = "feature-tower")]
+        assert_canonical_round_trips(vec![tower()], &["tower RELOAD"]);
     }
 
     #[test]

@@ -7,6 +7,8 @@ pub(crate) mod permission;
 pub(crate) mod plugin;
 pub(crate) mod proto;
 pub(crate) mod time;
+#[cfg(feature = "feature-tower")]
+pub(crate) mod tower;
 
 use open_shen_commands::{ArgType, Args, CommandDef, Failure, arg, command};
 use open_shen_transport::admin::{AdminOp, AnnounceOp, OnlineCountOp, admin_op};

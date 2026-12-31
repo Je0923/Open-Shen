@@ -734,6 +734,11 @@ and info hooks, and the moderation callout.
   refill, then official `checkAvatarState`'s revive and `autoUseSpringForMyAvatar`), the pool's
   `MAX_SPRING_VOLUME` and `CUR_SPRING_VOLUME` props on entry, change and statue unlock (the max
   cached per scene), and the region forgotten on leaving the scene.
+- `tower.rs`: With feature-tower, `TowerReload` (`resources.path`, the last reloaded tables and
+  the one-reload-at-a-time guard), `reload` (reads, checks and swaps them into every listed
+  world, then answers `tower.reload` through `serve_reloads`; `reload_region` asks every game
+  node lists and this one, 2 s for the list and 6 s each) and the world init that swaps in the
+  tables last reloaded.
 - `tree.rs`: With world-gadget, `HitTreeNotify` (official `PlayerSceneComp::hitTree`): a valid
   tree type in a big world scene, player-core's `scene_progress::hit` with the hit tree consts,
   then the type's `TreeDropExcelConfigData` drop rolled once by `monster_drop.rs` at `drop_pos`

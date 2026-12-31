@@ -16,6 +16,16 @@ pub struct TowerScheduleOverride {
     pub end: UnixMillis,
 }
 
+/// `{"periods": [126, 124], "start": "2027-01-01T00:00:00Z", "intervalDays": 7}`: a looping rotation.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct TowerRotation {
+    pub periods: Vec<u32>,
+    #[serde(deserialize_with = "utc")]
+    pub start: UnixMillis,
+    pub interval_days: u32,
+}
+
 /// Instants, unlike the excel's zone-less times, so the trailing `Z` is required.
 pub(crate) fn utc<'de, D: Deserializer<'de>>(deserializer: D) -> Result<UnixMillis, D::Error> {
     let text = String::deserialize(deserializer)?;
@@ -58,6 +68,30 @@ mod tests {
 
         let error = serde_json::from_str::<TowerScheduleOverride>(json).unwrap_err();
 
+        assert!(error.to_string().contains("not a UTC time"));
+    }
+
+    #[test]
+    fn a_rotation_reads_its_periods_interval_and_utc_start() {
+        let json = r#"{"periods": [126, 124], "start": "2027-01-01T00:00:00Z",
+            "intervalDays": 7}"#;
+
+        let rotation: TowerRotation = serde_json::from_str(json).unwrap();
+
+        assert_eq!(rotation.periods, [126, 124]);
+        assert_eq!(rotation.interval_days, 7);
+        assert_eq!(rotation.start, UnixMillis(1_798_761_600_000));
+    }
+
+    #[test]
+    fn a_rotation_refuses_unknown_fields_and_zone_less_starts() {
+        let unknown = r#"{"periods": [126], "start": "2027-01-01T00:00:00Z",
+            "intervalDays": 7, "extra": true}"#;
+        let zone_less = r#"{"periods": [126], "start": "2027-01-01 00:00:00",
+            "intervalDays": 7}"#;
+
+        assert!(serde_json::from_str::<TowerRotation>(unknown).is_err());
+        let error = serde_json::from_str::<TowerRotation>(zone_less).unwrap_err();
         assert!(error.to_string().contains("not a UTC time"));
     }
 }

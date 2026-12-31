@@ -30,7 +30,7 @@ The crate's modules. Everything is blocking file I/O; async callers use `spawn_b
   `trial_template` (official `findTrialAvatarTemplateConfig`) and the five friendship entry files
   merged into `fetters` as official, the optional replace costume, extra prop, rename, misc rename and inappropriate name rows with
   `is_inappropriate_name` (official `isIpValidAvatarName`), the optional server recommendation
-  `WatcherTables` (with the world watcher rows), `AchievementTables` (achievements, goals, the codex tables), `TowerTables` with the checked schedule override, `GachaTables` (optional
+  `WatcherTables` (with the world watcher rows), `AchievementTables` (achievements, goals, the codex tables), `TowerTables` with the checked schedule override and looping rotation, `GachaTables` (optional
   rows, `WeaponTables`, `ItemTables`, `SceneTables` with `dungeon_entrances` (official `DungeonJsonConfig::entry_point_id`), the optional `WorldExcelConfigData` (`worlds`), `open_areas`, `first_level_area` (official `findFirstLevelWorldAreaConfig`), `terrain_type` (official `getTerrainType`), `main_scene_of` (official `findWorldExcelConfig`'s main scene), `weather_template` (official `findWeatherTemplate`), `trigger_id` (official `findSceneTriggerId`) and `level_tag_series` (official `getLevelTagSeriesId`) and `level_tag_subgroup` (official `getLevelTagSeriesGroupPair`), the optional 7.2 map layer tables with `map_layer_group` (the layer's floor's group), `map_layer_group_scene` (the 7.2 client's map layer manager: the group's first area, then that level 1 area's scene) and `map_layer_scene` (both),
   `GadgetTables` (with the optional `gather_bundles`, `tree_drops` and `vehicles`, and
   `snezhnaya_trains`), `MonsterTables`, `NpcTables`, `DungeonTables` (with the daily domain, serial, roster, optional element trial and the general and mp play match, match punish, draft and gallery rows, the optional mp play ability group and watcher rows with `mp_play_ability_groups_of` and `mp_play_watchers_of`, the optional strengthen base and point rows and `strengthen_point`), `DropTables` (with the reward, optional reward control, mail and birthday mail rows), `CraftTables`,
@@ -588,7 +588,7 @@ The crate's modules. Everything is blocking file I/O; async callers use `spawn_b
   language, else its least alias), `prefixed` (every name of a kind by prefix, for completion);
   rows of an unknown kind are dropped, and a pack before `format_minor` 25 logs a warning;
   `Lang` to and from the i18n `Locale`.
-- `json.rs`: `read_json`, `read_rows` with `Presence`, `read_each` for many files side by side, and
+- `json.rs`: `read_json`, `read_optional_json` (an absent file is `None`), `read_rows` with `Presence`, `read_each` for many files side by side, and
   `read_dir` for overlay directories.
 - `lib.rs`: Re-exports only.
 - `mode.rs`: `mode_or_closed`, which closes an optional mode with one warning when its tables do not
@@ -690,7 +690,9 @@ The crate's modules. Everything is blocking file I/O; async callers use `spawn_b
   level by its preview and type. `RoleCombatRoundRow`, a row of the optional
   `Server/RoleCombatRound.json`: the dungeon, group and strength affixes of a difficulty's round.
 - `server/challenge/tower.rs`: `TowerScheduleOverride`, a row of the optional
-  `Server/TowerScheduleOverride.json` pinning one schedule to a UTC window.
+  `Server/TowerScheduleOverride.json` pinning one schedule to a UTC window, and
+  `TowerRotation`, the optional `Server/TowerRotation.json` looping one to five periods on
+  fixed day windows from a UTC start.
 - `server/daily_task/attendance.rs`: `DailyAttendanceConfig`, the optional
   `Server/DailyAttendanceConfig.json`: one object of encounter point amounts, each absent key a
   built-in default, an unknown key failing the load; read as `DailyTaskTables::attendance`.

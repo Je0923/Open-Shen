@@ -205,9 +205,9 @@ pub struct CurrentSchedule<'a> {
 }
 
 pub fn current(tables: &TowerTables, rules: DailyRules, now: UnixMillis)
-    -> Option<CurrentSchedule<'_>>;                // reads `tables.overrides` itself
+    -> Option<CurrentSchedule<'_>>;                // reads `tables.overrides` and `tables.rotation` itself
 pub fn next_change(tables: &TowerTables, rules: DailyRules, now: UnixMillis)
-    -> Option<UnixMillis>;                         // the close, or the next excel or override start
+    -> Option<UnixMillis>;                         // the close, or the next excel, override or rotation start
 pub fn check_floor_enterable(records: &TowerRecords, sched: Option<&CurrentSchedule>,
     entrance: &[TowerFloorId], tables: &TowerTables, floor_index: u32, tower_open: bool)
     -> Result<(), Retcode>;
@@ -225,6 +225,15 @@ pub fn is_finished_entrance_floor(records: &TowerRecords, entrance: &[TowerFloor
   with its own window, for a server that wants an older rotation (agent):
   `[{ "id": 1, "scheduleId": 112, "start": "2026-11-16T04:00:00Z", "end": "2026-12-16T04:00:00Z" }]`.
   It replaces 018's planned `TowerSchedule` overlay, which this design does not need.
+- The optional `Server/TowerRotation.json` loops a fixed list of periods for good:
+  `{"periods": [126, 124], "start": "2027-01-01T00:00:00Z", "intervalDays": 7}`. One to five
+  distinct schedule ids, each with details; `intervalDays` 1 to 365; `start` a UTC `...Z`
+  instant. From `start`, each slot lasts `intervalDays * 24 h` and uses the next id in `periods`
+  (slot modulo length), so it repeats until the file changes. Precedence is override window,
+  then rotation, then the excel/season timeline. The slot's `start` and `close` are its
+  boundaries, and floor open times shift from the slot start. `next_change` returns the slot
+  close, or the rotation start while it is upcoming, so the existing schedule timer rolls into
+  the next slot without a reload.
 - `check_floor_enterable` ports the official `PlayerTowerComp::checkFloorEnterable`. Floors are
   addressed by `floorIndex` in entrance-then-schedule order (1 to 8 the permanent corridor
   `entranceFloorId`, 9 to 12 the schedule's floors). In order:
@@ -563,7 +572,22 @@ nothing is claimable, the bag check's retcode; the floor record notify goes befo
 ### Errors
 
 Handlers return retcodes. Row validation lives in `open-shen-resources`: an unparsable schedule
-time, or an override naming no excel schedule or ending before it starts, fails the pack load.
+time, an override naming no excel schedule or ending before it starts, or a rotation with no
+periods, more than five, a repeated or unknown period, an interval outside 1 to 365 days or a
+zone-less start, fails the pack load.
+
+### Reload (`reload.rs`)
+
+`TowerTablesView` (`tower_view(world)`) serves the last tables `tower reload` swapped in, else
+the pack's own `GameData` tables; every feature-tower read and the seam's tower entry use it.
+`ReloadedTowerTables` is the world resource holding that `Arc<TowerTables>`. `check_reload`
+refuses an empty schedule table. `reload_tables(world, tables)` stores the new tables and calls
+`record::refresh_and_notify` for every listed player, which recomputes the current schedule,
+resets floors on a period change and rearms the schedule timer. `tower reload` reads the pack's
+tower area again through the game seam (`resources.path`), checks it, then swaps it into every
+world; worlds started later take the last reloaded tables at init. Editing the override or
+rotation file needs `tower reload`; a running rotation's slot change needs no reload because the
+schedule timer already wakes at the slot close.
 
 ## Persistence
 
@@ -646,6 +670,7 @@ period with no skip and `NONE` only while the tower is closed (First visit).
 | `TowerBuffExcelConfigData` | excel | present |
 | `TowerSkipFloorExcelConfigData` | excel | present; keys aliased (full star floor 11 skips floor 9; 12 skips floors 9 and 10) |
 | `TowerScheduleOverride` | overlay | optional, hand-authored |
+| `TowerRotation` | overlay | optional, hand-authored: `{"periods": [...], "start": "...Z", "intervalDays": n}` |
 | `RewardExcelConfigData` | excel | present (017) |
 
 `scheduleRewards.minStarCount` has no named reward id; schedule star rewards are blocked.
@@ -659,11 +684,16 @@ Unit tests:
   `no_schedule_is_current_after_the_last_close_time`, `next_change_is_the_current_close_time`,
   `the_daily_rules_time_zone_shifts_every_window`, `floors_of_a_later_detail_open_at_its_own_time`,
   `the_override_overlay_replaces_the_excel_window`, `a_floor_with_a_record_is_always_enterable`,
+  `a_rotation_loops_its_periods_on_fixed_day_windows`,
+  `before_a_rotation_starts_the_pack_timeline_runs_and_its_start_comes_next`,
+  `an_override_window_takes_precedence_over_a_rotation`,
   `a_floor_past_the_last_open_detail_is_not_open`,
   `a_floor_needs_every_level_of_the_previous_floor_passed`,
   `a_floor_needs_the_previous_floors_unlock_star_count`,
   `six_stars_from_two_levels_of_the_last_entrance_floor_do_not_open_the_first_schedule_floor`,
   `the_entrance_is_finished_once_a_schedule_floor_has_a_record`.
+- `reload.rs`: `check_reload_refuses_a_pack_without_schedule_rows`,
+  `reloading_tables_refreshes_the_player_schedule_and_keeps_the_new_tables`.
 - `record.rs`: `a_schedule_change_clears_schedule_floors_and_keeps_entrance_floors`,
   `summaries_keep_only_the_latest_twenty_four_finished`,
   `two_missed_rotations_reset_once_at_login`, `the_trim_never_drops_the_summary_just_started`,
@@ -818,6 +848,9 @@ each proves:
   `daily_level_buff_map`), cleared by `check_and_refresh` on a new day, saved with the tower.
 - [x] `skip.rs`: tests, then the first visit (official `trySkipFloorAndGrantReward`) over
   `TowerSkipFloorExcelConfigData` and the commemorative reward.
+- [x] `reload.rs`, `Server/TowerRotation.json`: the looping rotation and `tower reload` (the
+  game seam's `tower.reload`, the local command and its locale files), plus the console
+  rotation table and save/reload rollback.
 
 ## Open questions
 

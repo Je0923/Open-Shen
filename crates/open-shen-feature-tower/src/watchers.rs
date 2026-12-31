@@ -12,6 +12,7 @@ use open_shen_types::GadgetId;
 use crate::record::TowerRecords;
 use crate::record::schedule;
 use crate::settle::TowerSettle;
+use crate::tower_view;
 
 /// `DONE_TOWER_STARS` counts the entrance stars earned before the watcher was added.
 pub(crate) fn install_refreshes(world: &mut World) {
@@ -111,7 +112,8 @@ fn entrance_stars(world: &World, player: Entity) -> u32 {
     let Some(records) = world.get::<TowerRecords>(player) else {
         return 0;
     };
-    let entrance = schedule::entrance(world.resource::<GameData>().0.tower());
+    let tower = tower_view(world);
+    let entrance = schedule::entrance(tower.tables());
 
     records.entrance_stars(&entrance)
 }

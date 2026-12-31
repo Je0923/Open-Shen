@@ -533,7 +533,7 @@ pub use server::challenge::ley_line::{
 pub use server::challenge::role_combat::{
     RoleCombatFightMonster, RoleCombatLevelFightRow, RoleCombatRoundRow,
 };
-pub use server::challenge::tower::TowerScheduleOverride;
+pub use server::challenge::tower::{TowerRotation, TowerScheduleOverride};
 pub use server::daily_task::attendance::DailyAttendanceConfig;
 pub use server::daily_task::finish_exec::{
     DailyTaskAction, DailyTaskActionType, DailyTaskCondType, DailyTaskFinishExecRow,

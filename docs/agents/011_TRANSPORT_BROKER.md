@@ -801,6 +801,7 @@ R.game.{id}.mp.apply_result    topic  F    game -> game           MpApplyResultN
 R.game.{id}.mp.match_join      rpc    F    game -> game           MpMatchJoinReq           033
 R.game.{id}.home.enter         rpc    F    game -> game           HomeEnterReq             033
 R.game.{id}.home.owner_facts   rpc    F    game -> game           HomeOwnerFactsReq        033
+R.game.{id}.tower.reload       rpc    F    game -> game           TowerReloadReq           070
 R.game.{id}.push.mail          topic  F    multi -> game          NewMailNotify            036
 R.game.{id}.push.social        topic  F    multi -> game          SocialPushNotify         036
 R.game.{id}.push.offline_op    topic  F    multi -> game          OfflineOpNotify          036

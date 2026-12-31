@@ -9,7 +9,7 @@ use open_shen_feature_tower::progress::{
 };
 use open_shen_feature_tower::record::{FightPair, FightStatistic, TowerRecords};
 use open_shen_feature_tower::settle::{LevelOutcome, TowerSettle, on_dungeon_settled};
-use open_shen_feature_tower::{StarMask, TowerScheduleId};
+use open_shen_feature_tower::{StarMask, TowerScheduleId, tower_view};
 use open_shen_player_core::avatar;
 use open_shen_player_core::team::lock;
 use open_shen_player_quest::end_place_loan;
@@ -121,11 +121,11 @@ fn enter_tower_level(
     intent: &EnterTowerLevel,
 ) -> Result<(), Retcode> {
     let entry_point = entry_point(world, player, intent.enter_point_id);
-    let data = world.resource::<GameData>().0.clone();
+    let tower = tower_view(world);
     let schedule = world
         .get::<TowerRecords>(player)
         .and_then(|records| records.schedule);
-    let plan = level_plan(data.tower(), intent, schedule, entry_point);
+    let plan = level_plan(tower.tables(), intent, schedule, entry_point);
 
     let guids = intent.avatars.iter().map(|(guid, _)| *guid);
     let overworld = read_avatars(world, player, guids);
@@ -316,8 +316,8 @@ fn select_tower_buff(world: &mut World, intent: SelectTowerBuff) {
         return;
     };
 
-    let data = world.resource::<GameData>().0.clone();
-    let Some(row) = data.tower().buffs.get(intent.buff.0) else {
+    let tower = tower_view(world);
+    let Some(row) = tower.tables().buffs.get(intent.buff.0) else {
         return;
     };
 

@@ -784,6 +784,14 @@ Move the region's game clock, or put it back to real time.
 
 Permissions: `command.time`, `command.time.set`, `command.time.shift`, `command.time.reset`.
 
+## tower
+
+Read the pack's Spiral Abyss tables again on every game server of the region.
+
+- `tower reload`
+
+Permissions: `command.tower`, `command.tower.reload`.
+
 ## tp
 
 Teleport a player to another player, a position or a scene's born point.

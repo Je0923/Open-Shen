@@ -26,7 +26,7 @@ in-game checks with a time shift.
 
 | Mode | Season from | Defined ahead in the 7.3 tables | Step |
 |---|---|---|---|
-| Spiral Abyss | `TowerSchedule`, `Server/TowerScheduleOverride.json` first | 127, to 2027-02-16 | a month |
+| Spiral Abyss | `TowerSchedule`, with `Server/TowerRotation.json` and `Server/TowerScheduleOverride.json` first | 127, to 2027-02-16 | a month |
 | Imaginarium Theater | `RoleCombatSchedule` | 33, to 2027-02-01 | a month |
 | Stygian Onslaught | `LeyLineChallenge`, with an activity calendar entry | 5269014, to 2027-02-03 | 42 days |
 | Battle pass | calendar entries | 7300, dated 1998 | 42 days, 40 of them open |

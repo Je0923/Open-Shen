@@ -5,6 +5,7 @@ mod persist;
 pub mod progress;
 pub mod proto;
 pub mod record;
+mod reload;
 pub mod settle;
 #[cfg(test)]
 mod testing;
@@ -16,6 +17,7 @@ use open_shen_player_core::event::{PlayerEvent, PlayerEventKind};
 
 /// The 7.2 open state table has no row for it.
 pub use handlers::{TowerProfile, tower_profile};
+pub use reload::{ReloadError, TowerTablesView, check_reload, reload_tables, tower_view};
 
 pub const OPEN_STATE: OpenStateId = OpenStateId(42);
 
